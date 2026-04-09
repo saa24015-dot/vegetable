@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ベジログ - 野菜の生育管理</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #8BC34A;
+            --bg-color: #f9fbf9;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* 入力フォーム */
+        .input-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* 野菜リスト */
+        .veggie-list {
+            display: grid;
+            gap: 20px;
+        }
+
+        .veggie-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .veggie-card h3 {
+            margin: 0 0 10px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .days-count {
+            font-size: 0.9em;
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .veggie-info {
+            font-size: 0.95em;
+            margin-bottom: 10px;
+        }
+
+        .delete-btn {
+            background: #ff5252;
+            width: auto;
+            padding: 5px 15px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌱 ベジログ</h1>
+    <p>あなたの家庭菜園の成長を記録しましょう</p>
+</header>
+
+<div class="container">
+    <div class="input-card">
+        <div class="form-group">
+            <label for="vegName">野菜の名前</label>
+            <input type="text" id="vegName" placeholder="例: ミニトマト、ナス">
+        </div>
+        <div class="form-group">
+            <label for="plantDate">植え付け日</label>
+            <input type="date" id="plantDate">
+        </div>
+        <div class="form-group">
+            <label for="memo">メモ</label>
+            <textarea id="memo" rows="2" placeholder="肥料の種類や注意点など"></textarea>
+        </div>
+        <button onclick="addVeggie()">登録する</button>
+    </div>
+
+    <div id="veggieList" class="veggie-list">
+        </div>
+</div>
+
+<script>
+    // 初期化：ローカルストレージから読み込み
+    document.addEventListener('DOMContentLoaded', () => {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('plantDate').value = today;
+        displayVeggies();
+    });
+
+    // 野菜の追加
+    function addVeggie() {
+        const name = document.getElementById('vegName').value;
+        const date = document.getElementById('plantDate').value;
+        const memo = document.getElementById('memo').value;
+
+        if (!name || !date) {
+            alert("野菜の名前と日付を入力してください！");
+            return;
+        }
+
+        const veggie = {
+            id: Date.now(),
+            name,
+            date,
+            memo
+        };
+
+        const veggies = getVeggies();
+        veggies.push(veggie);
+        localStorage.setItem('veggies', JSON.stringify(veggies));
+
+        // フォームをクリア
+        document.getElementById('vegName').value = '';
+        document.getElementById('memo').value = '';
+        
+        displayVeggies();
+    }
+
+    // ストレージから取得
+    function getVeggies() {
+        const data = localStorage.getItem('veggies');
+        return data ? JSON.parse(data) : [];
+    }
+
+    // 表示更新
+    function displayVeggies() {
+        const list = document.getElementById('veggieList');
+        const veggies = getVeggies();
+        list.innerHTML = '';
+
+        veggies.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        veggies.forEach(v => {
+            const dayDiff = calculateDays(v.date);
+            const card = document.createElement('div');
+            card.className = 'veggie-card';
+            card.innerHTML = `
+                <h3>${v.name} <span class="days-count">生長 ${dayDiff} 日目</span></h3>
+                <div class="veggie-info">
+                    <strong>植付日:</strong> ${v.date}<br>
+                    <strong>メモ:</strong> ${v.memo || 'なし'}
+                </div>
+                <button class="delete-btn" onclick="deleteVeggie(${v.id})">削除</button>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    // 経過日数の計算
+    function calculateDays(startDate) {
+        const start = new Date(startDate);
+        const today = new Date();
+        const diffTime = Math.abs(today - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays;
+    }
+
+    // 削除
+    function deleteVeggie(id) {
+        if(confirm('この記録を削除してもよろしいですか？')) {
+            let veggies = getVeggies();
+            veggies = veggies.filter(v => v.id !== id);
+            localStorage.setItem('veggies', JSON.stringify(veggies));
+            displayVeggies();
+        }
+    }
+</script>
+
+</body>
+</html>
